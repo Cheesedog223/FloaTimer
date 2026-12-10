@@ -21,6 +21,7 @@ struct RGBAColor: Codable, Equatable, Sendable {
 
     static let white = RGBAColor(red: 1, green: 1, blue: 1)
     static let overtimeRed = RGBAColor(red: 1, green: 0.42, blue: 0.38)
+    static let black = RGBAColor(red: 0, green: 0, blue: 0)
 }
 
 enum AlertSound: Codable, Hashable, Sendable {
@@ -121,6 +122,7 @@ struct AppSettings: Codable, Equatable, Sendable {
     var countdownColor = RGBAColor.white
     var stopwatchColor = RGBAColor.white
     var overtimeColor = RGBAColor.overtimeRed
+    var backgroundColor = RGBAColor.black
     var backgroundOpacity = 0.55
     var precision = Precision.seconds
     var statusBarDisplay = StatusBarDisplay.off
@@ -149,6 +151,7 @@ extension AppSettings {
         countdownColor = value(.countdownColor, countdownColor)
         stopwatchColor = value(.stopwatchColor, stopwatchColor)
         overtimeColor = value(.overtimeColor, overtimeColor)
+        backgroundColor = value(.backgroundColor, backgroundColor)
         backgroundOpacity = value(.backgroundOpacity, backgroundOpacity)
         precision = value(.precision, precision)
         statusBarDisplay = value(.statusBarDisplay, statusBarDisplay)

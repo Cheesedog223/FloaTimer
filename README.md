@@ -14,7 +14,7 @@ MIT licensed. No analytics. No network access, ever.
 - Each timer is its own floating window. Starts with one stopwatch; add as many stopwatches and
   countdowns as you like from the menu bar (**New Stopwatch** / **New Countdown**), all running at once.
 - Rename a timer by double-clicking its title (or **Rename…** in its menu-bar submenu); close it with its red button.
-- Hover a window and click its gear for quick settings: colours, background opacity, precision, delayed start and, on countdowns, the finish sound and flash. These apply to every timer; **All Settings…** opens the rest.
+- Hover a window and click its gear for quick settings: text and background colours, background opacity, precision, delayed start and, on countdowns, the finish sound and flash. These apply to every timer; **All Settings…** opens the rest.
 - Forgiving countdown input: `25`, `25m`, `90s`, `1h30`, `1:30:00`, `5:00`, `2h 15m 30s`, `5pm`, `17:00`.
 - +1m / −1m on the fly. At zero: sound, optional flash, then keeps counting **up** in an overtime colour.
 - Stopwatch laps: last three inline (click them for the full, copyable list).

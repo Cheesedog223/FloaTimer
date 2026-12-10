@@ -91,12 +91,35 @@ enum SelfTest {
             check(second.config.name == "Stopwatch 2", "second stopwatch auto-named \"Stopwatch 2\"")
             check(app.activeTimer(.stopwatch) === second, "hotkey target is the newest stopwatch")
             check(second.config.frame != countdown.config.frame, "new window cascades, not stacked exactly")
-            delegate.rename(stopwatch)
+            // Double-click the title the way AppKit delivers it: a mouseDown with clickCount 2.
+            @MainActor func allViews(_ v: NSView) -> [NSView] { [v] + v.subviews.flatMap(allViews) }
+            let stopwatchPanel = panels().first { ($0.contentView as? OverlayContentView)?.rootView.timer === stopwatch }
+            let titleArea = stopwatchPanel?.contentView.map(allViews)?
+                .compactMap { $0 as? WindowDragArea.DragView }.first { $0.onDoubleClick != nil }
+            check(titleArea != nil, "title has a double-click area")
+            if let titleArea, let stopwatchPanel, let content = stopwatchPanel.contentView {
+                let titlePoint = titleArea.convert(NSPoint(x: titleArea.bounds.midX, y: titleArea.bounds.midY), to: nil)
+                // hitTest takes a point in the superview's coordinates.
+                check(content.hitTest(content.superview?.convert(titlePoint, from: nil) ?? titlePoint) === titleArea,
+                      "click on the name reaches the double-click area")
+                if let event = NSEvent.mouseEvent(with: .leftMouseDown, location: titlePoint, modifierFlags: [],
+                                                  timestamp: 0, windowNumber: stopwatchPanel.windowNumber, context: nil,
+                                                  eventNumber: 0, clickCount: 2, pressure: 1) {
+                    titleArea.mouseDown(with: event)
+                }
+            }
             await wait(0.4)
-            check(stopwatch.isRenaming, "rename puts title in edit mode")
+            check(stopwatch.isRenaming, "double-clicking the name starts renaming")
+            check(stopwatchPanel?.isKeyWindow == true, "window takes keyboard focus for typing")
+            let field = stopwatchPanel?.contentView.map(allViews)?.compactMap { $0 as? NSTextField }.first
+            check(field?.currentEditor() != nil, "rename field is focused")
             windows()
             snap("renaming")
-            await wait(0.8)
+            field?.currentEditor()?.selectAll(nil)
+            field?.currentEditor()?.insertText("Typed Name")
+            stopwatchPanel?.makeFirstResponder(nil)  // clicking away commits, like Return
+            await wait(0.3)
+            check(stopwatch.config.name == "Typed Name" && !stopwatch.isRenaming, "typed name committed (\(stopwatch.config.name))")
             stopwatch.rename(to: "  Speedrun  ")
             check(stopwatch.config.name == "Speedrun", "renamed and trimmed")
             check(app.settings.timers.first?.name == "Speedrun", "new name persisted")
@@ -146,6 +169,7 @@ enum SelfTest {
             app.settings.precision = .hundredths
 
             step("quick settings popover")
+            app.settings.backgroundColor = QuickSettingsView.backgroundSwatches[2]
             stopwatch.showingSettings = true
             await wait(1)
             check(NSApp.windows.contains { $0.isVisible && String(describing: type(of: $0)).contains("Popover") }, "gear popover opens")
@@ -155,6 +179,7 @@ enum SelfTest {
             app.toggleLock()
             await wait(0.5)
             check(!stopwatch.showingSettings, "locking closes the popover")
+            app.settings.backgroundColor = .black
             app.toggleLock()
             if let countdown = app.timers.first(where: { $0.kind == .countdown }) {
                 countdown.showingSettings = true

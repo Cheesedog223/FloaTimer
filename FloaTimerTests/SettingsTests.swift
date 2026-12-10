@@ -61,6 +61,7 @@ final class SettingsTests: XCTestCase {
         settings.timers.append(countdown)
         settings.precision = .hundredths
         settings.backgroundOpacity = 0
+        settings.backgroundColor = RGBAColor(red: 0.1, green: 0.2, blue: 0.4)
         settings.alertSound = .file(bookmark: Data([1, 2, 3]), name: "ding.aiff")
         settings.soundRepeat = .untilDismissed
         settings.hotKeys[.reset] = nil

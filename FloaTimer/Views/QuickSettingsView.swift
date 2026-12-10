@@ -20,6 +20,18 @@ struct QuickSettingsView: View {
         RGBAColor(red: 0.3, green: 0.85, blue: 0.45), // green
     ]
 
+    static let backgroundSwatches: [RGBAColor] = [
+        .black,
+        RGBAColor(red: 0.25, green: 0.25, blue: 0.27),  // graphite
+        RGBAColor(red: 0.08, green: 0.15, blue: 0.35),  // navy
+        RGBAColor(red: 0.05, green: 0.3, blue: 0.32),   // teal
+        RGBAColor(red: 0.07, green: 0.3, blue: 0.12),   // forest
+        RGBAColor(red: 0.35, green: 0.08, blue: 0.1),   // wine
+        RGBAColor(red: 0.28, green: 0.1, blue: 0.4),    // plum
+        RGBAColor(red: 0.45, green: 0.25, blue: 0.05),  // amber
+        .white,
+    ]
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Applies to all timers").font(.caption).foregroundStyle(.secondary)
@@ -31,7 +43,9 @@ struct QuickSettingsView: View {
                 swatchRow("Stopwatch colour", \.stopwatchColor)
             }
 
-            labeled("Background") {
+            swatchRow("Background colour", \.backgroundColor, swatches: Self.backgroundSwatches, mark: .white)
+
+            labeled("Background opacity") {
                 HStack {
                     Slider(value: $app.settings.backgroundOpacity, in: 0...1)
                     Text("\(Int(app.settings.backgroundOpacity * 100))%").monospacedDigit().frame(width: 36, alignment: .trailing)
@@ -91,22 +105,27 @@ struct QuickSettingsView: View {
         }
     }
 
-    private func swatchRow(_ title: String, _ keyPath: WritableKeyPath<AppSettings, RGBAColor>) -> some View {
+    private func swatchRow(
+        _ title: String,
+        _ keyPath: WritableKeyPath<AppSettings, RGBAColor>,
+        swatches: [RGBAColor] = swatches,
+        mark: Color = .black
+    ) -> some View {
         labeled(title) {
             HStack(spacing: 6) {
-                ForEach(Self.swatches.indices, id: \.self) { index in
-                    let swatch = Self.swatches[index]
+                ForEach(swatches.indices, id: \.self) { index in
+                    let swatch = swatches[index]
                     let selected = app.settings[keyPath: keyPath].isClose(to: swatch)
                     Button { app.settings[keyPath: keyPath] = swatch } label: {
                         Circle()
                             .fill(swatch.color)
                             .frame(width: 22, height: 22)
-                            .overlay(Circle().strokeBorder(Color.black.opacity(0.25), lineWidth: 0.5))
+                            .overlay(Circle().strokeBorder(Color.gray.opacity(0.5), lineWidth: 0.5))
                             .overlay {
                                 if selected {
                                     Image(systemName: "checkmark")
                                         .font(.system(size: 10, weight: .heavy))
-                                        .foregroundStyle(.black.opacity(0.7))
+                                        .foregroundStyle(swatch == .white ? Color.black.opacity(0.7) : mark)
                                 }
                             }
                     }

@@ -11,7 +11,8 @@ struct SettingsView: View {
                 ColorPicker("Countdown colour", selection: colorBinding(\.countdownColor), supportsOpacity: false)
                 ColorPicker("Stopwatch colour", selection: colorBinding(\.stopwatchColor), supportsOpacity: false)
                 ColorPicker("Overtime colour", selection: colorBinding(\.overtimeColor), supportsOpacity: false)
-                LabeledContent("Background") {
+                ColorPicker("Background colour", selection: colorBinding(\.backgroundColor), supportsOpacity: false)
+                LabeledContent("Background opacity") {
                     Slider(value: $app.settings.backgroundOpacity, in: 0...1)
                     Text("\(Int(app.settings.backgroundOpacity * 100))%").monospacedDigit().frame(width: 40)
                 }

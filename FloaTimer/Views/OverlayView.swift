@@ -67,7 +67,7 @@ struct OverlayView: View {
     private var background: some View {
         ZStack {
             let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
-            shape.fill(Color.black.opacity(settings.backgroundOpacity))
+            shape.fill(settings.backgroundColor.color.opacity(settings.backgroundOpacity))
             if timer.isFlashing {
                 // Hard on/off blink at 2 Hz, derived from the clock so it needs no extra state.
                 TimelineView(.periodic(from: .now, by: 0.25)) { context in
@@ -94,7 +94,12 @@ struct OverlayView: View {
                 .lineLimit(1)
                 .padding(.horizontal, 28)  // clear of the corner buttons
                 .padding(.top, 9)
-                .onTapGesture(count: 2) { app.beginRename(timer) }
+                .padding(.bottom, 2)
+                .allowsHitTesting(false)
+                .frame(maxWidth: .infinity)
+                // A SwiftUI tap gesture here never fires: the window drag area
+                // swallows the clicks, so the drag view itself detects the double-click.
+                .background(WindowDragArea { app.beginRename(timer) })
                 .help("Double-click to rename")
         }
     }
@@ -299,17 +304,24 @@ private struct RenameField: NSViewRepresentable {
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
+    /// Grabs focus once it is actually in the window; asking earlier is silently ignored.
+    final class FocusingField: NSTextField {
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            guard let window else { return }
+            window.makeKey()
+            window.makeFirstResponder(self)
+            currentEditor()?.selectAll(nil)
+        }
+    }
+
     func makeNSView(context: Context) -> NSTextField {
-        let field = NSTextField(string: text)
+        let field = FocusingField(string: text)
         field.delegate = context.coordinator
         field.alignment = .center
         field.font = .systemFont(ofSize: 11, weight: .semibold)
         field.focusRingType = .none
         field.bezelStyle = .roundedBezel
-        DispatchQueue.main.async {
-            field.window?.makeFirstResponder(field)
-            field.currentEditor()?.selectAll(nil)
-        }
         return field
     }
 
@@ -322,13 +334,27 @@ private struct RenameField: NSViewRepresentable {
 /// SwiftUI content inside an NSHostingView never reports `mouseDownCanMoveWindow`,
 /// so the window needs a real AppKit view under the readout to start the drag.
 struct WindowDragArea: NSViewRepresentable {
+    var onDoubleClick: (() -> Void)?
+
     final class DragView: NSView {
+        var onDoubleClick: (() -> Void)?
         // The panel is never key; without this the first click is swallowed.
         override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
         override var mouseDownCanMoveWindow: Bool { true }
-        override func mouseDown(with event: NSEvent) { window?.performDrag(with: event) }
+        override func mouseDown(with event: NSEvent) {
+            if event.clickCount == 2, let onDoubleClick {
+                onDoubleClick()
+            } else {
+                window?.performDrag(with: event)
+            }
+        }
     }
 
-    func makeNSView(context: Context) -> NSView { DragView() }
-    func updateNSView(_ nsView: NSView, context: Context) {}
+    func makeNSView(context: Context) -> DragView {
+        let view = DragView()
+        view.onDoubleClick = onDoubleClick
+        return view
+    }
+
+    func updateNSView(_ nsView: DragView, context: Context) { nsView.onDoubleClick = onDoubleClick }
 }
