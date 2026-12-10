@@ -1,3 +1,5 @@
+<img src="FloaTimer/Resources/AppIcon-1024.png" width="128" alt="FloaTimer icon">
+
 # FloaTimer
 
 A tiny always-on-top countdown timer and stopwatch for macOS that stays visible over

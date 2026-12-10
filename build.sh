@@ -27,7 +27,7 @@ swiftc \
 
 cp FloaTimer/Info.plist "$APP/Contents/Info.plist"
 mkdir -p "$APP/Contents/Resources"
-cp FloaTimer/Resources/*.wav "$APP/Contents/Resources/"
+cp FloaTimer/Resources/*.wav FloaTimer/Resources/AppIcon.icns "$APP/Contents/Resources/"
 # iCloud stamps xattrs on the copies too; codesign rejects a bundle carrying them.
 xattr -cr "$APP"
 
