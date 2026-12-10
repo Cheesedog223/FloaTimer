@@ -1,0 +1,44 @@
+name: FloaTimer
+options:
+  bundleIdPrefix: com.floatimer
+  createIntermediateGroups: true
+  deploymentTarget:
+    macOS: "13.0"
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    ENABLE_HARDENED_RUNTIME: YES
+
+targets:
+  FloaTimer:
+    type: application
+    platform: macOS
+    sources:
+      - FloaTimer
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: FloaTimer/Info.plist
+        PRODUCT_BUNDLE_IDENTIFIER: com.floatimer.FloaTimer
+        CODE_SIGN_ENTITLEMENTS: FloaTimer/FloaTimer.entitlements
+
+  FloaTimerTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - FloaTimerTests
+    dependencies:
+      - target: FloaTimer
+
+schemes:
+  FloaTimer:
+    build:
+      targets:
+        FloaTimer: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - FloaTimerTests
