@@ -34,7 +34,8 @@ struct QuickSettingsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Applies to all timers").font(.caption).foregroundStyle(.secondary)
+            Text("Colours apply to every \(timer.kind == .countdown ? "countdown" : "stopwatch"); the rest to all timers.")
+                .font(.caption).foregroundStyle(.secondary)
 
             if timer.kind == .countdown {
                 swatchRow("Countdown colour", \.countdownColor)
@@ -43,7 +44,7 @@ struct QuickSettingsView: View {
                 swatchRow("Stopwatch colour", \.stopwatchColor)
             }
 
-            swatchRow("Background colour", \.backgroundColor, swatches: Self.backgroundSwatches, mark: .white)
+            swatchRow("Background colour", AppSettings.backgroundColorKey(timer.kind), swatches: Self.backgroundSwatches, mark: .white)
 
             labeled("Background opacity") {
                 HStack {

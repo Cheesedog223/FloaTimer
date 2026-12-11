@@ -61,7 +61,8 @@ final class SettingsTests: XCTestCase {
         settings.timers.append(countdown)
         settings.precision = .hundredths
         settings.backgroundOpacity = 0
-        settings.backgroundColor = RGBAColor(red: 0.1, green: 0.2, blue: 0.4)
+        settings.countdownBackgroundColor = RGBAColor(red: 0.1, green: 0.2, blue: 0.4)
+        settings.stopwatchBackgroundColor = RGBAColor(red: 0.3, green: 0.1, blue: 0.1)
         settings.alertSound = .file(bookmark: Data([1, 2, 3]), name: "ding.aiff")
         settings.soundRepeat = .untilDismissed
         settings.hotKeys[.reset] = nil
@@ -69,6 +70,14 @@ final class SettingsTests: XCTestCase {
         store.save(settings)
 
         XCTAssertEqual(store.load(), settings)
+    }
+
+    func testOldSharedBackgroundColourSeedsBothKinds() throws {
+        let json = #"{"backgroundColor": {"red": 0.1, "green": 0.2, "blue": 0.3, "alpha": 1}}"#
+        let settings = try JSONDecoder().decode(AppSettings.self, from: Data(json.utf8))
+        let navy = RGBAColor(red: 0.1, green: 0.2, blue: 0.3)
+        XCTAssertEqual(settings.countdownBackgroundColor, navy)
+        XCTAssertEqual(settings.stopwatchBackgroundColor, navy)
     }
 
     func testMissingAndUnknownFieldsFallBackToDefaults() throws {

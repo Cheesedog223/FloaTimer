@@ -169,7 +169,8 @@ enum SelfTest {
             app.settings.precision = .hundredths
 
             step("quick settings popover")
-            app.settings.backgroundColor = QuickSettingsView.backgroundSwatches[2]
+            app.settings.stopwatchBackgroundColor = QuickSettingsView.backgroundSwatches[2]
+            app.settings.countdownBackgroundColor = QuickSettingsView.backgroundSwatches[5]
             stopwatch.showingSettings = true
             await wait(1)
             check(NSApp.windows.contains { $0.isVisible && String(describing: type(of: $0)).contains("Popover") }, "gear popover opens")
@@ -179,7 +180,6 @@ enum SelfTest {
             app.toggleLock()
             await wait(0.5)
             check(!stopwatch.showingSettings, "locking closes the popover")
-            app.settings.backgroundColor = .black
             app.toggleLock()
             if let countdown = app.timers.first(where: { $0.kind == .countdown }) {
                 countdown.showingSettings = true
@@ -188,6 +188,8 @@ enum SelfTest {
                 snap("popover-countdown")
                 await wait(1)
                 countdown.showingSettings = false
+                check(app.settings.countdownBackgroundColor != app.settings.stopwatchBackgroundColor,
+                      "countdown and stopwatch backgrounds set separately")
             }
 
             step("laps + settings windows")

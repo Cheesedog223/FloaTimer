@@ -28,19 +28,26 @@ struct OverlayView: View {
     private var settings: AppSettings { app.settings }
 
     var body: some View {
-        VStack(spacing: 0) {
-            title
+        // The readout is centred on the whole window; title and controls float
+        // above and below it in bands sized so the digits never run under them.
+        ZStack {
             readout
-            lapsLine
-            // Space is always reserved so the readout doesn't jump when the bar appears.
-            Group {
-                if app.alert.isPlaying && timer.isOvertime {
-                    stopAlarmButton  // always visible while ringing, hover or not
-                } else {
-                    ControlBar(timer: timer).opacity(hoverState.isHovering ? 1 : 0)
+            VStack(spacing: 0) {
+                title
+                Spacer(minLength: 0)
+                Group {
+                    if app.alert.isPlaying && timer.isOvertime {
+                        stopAlarmButton  // always visible while ringing, hover or not
+                    } else {
+                        ZStack {
+                            // Laps share the bottom band: shown at rest, swapped for the buttons on hover.
+                            lapsLine.opacity(hoverState.isHovering ? 0 : 1)
+                            ControlBar(timer: timer, showLaps: { app.openLapsWindow(timer) }).opacity(hoverState.isHovering ? 1 : 0)
+                        }
+                    }
                 }
+                .frame(height: Self.controlBarHeight)
             }
-            .frame(height: Self.controlBarHeight)
         }
         .background(background)
         .overlay { delayOverlay }
@@ -67,7 +74,7 @@ struct OverlayView: View {
     private var background: some View {
         ZStack {
             let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
-            shape.fill(settings.backgroundColor.color.opacity(settings.backgroundOpacity))
+            shape.fill(settings[keyPath: AppSettings.backgroundColorKey(timer.kind)].color.opacity(settings.backgroundOpacity))
             if timer.isFlashing {
                 // Hard on/off blink at 2 Hz, derived from the clock so it needs no extra state.
                 TimelineView(.periodic(from: .now, by: 0.25)) { context in
@@ -114,8 +121,11 @@ struct OverlayView: View {
 
     private var readout: some View {
         GeometryReader { geometry in
-            // Scale with the window; floor at 24pt so it stays legible when tiny.
-            let fontSize = max(24, min(geometry.size.height * 0.8, geometry.size.width * 0.19))
+            // Digit glyphs are ~0.72 of the font size tall. Leave a control-bar-high
+            // band above and below so they stay clear of the title and buttons;
+            // floor at 24pt so it stays legible when tiny.
+            let clearHeight = geometry.size.height - 2 * Self.controlBarHeight
+            let fontSize = max(24, min(clearHeight / 0.72, geometry.size.width * 0.19))
             Text(TimeFormatter.string(from: timer.displayTime, precision: settings.precision))
                 .font(.system(size: fontSize, weight: .medium, design: .rounded).monospacedDigit())
                 .foregroundStyle(readoutColor)
@@ -126,7 +136,7 @@ struct OverlayView: View {
         .allowsHitTesting(false)  // let clicks fall through to the window drag area
     }
 
-    // Last three laps inline; click for the full, copyable list.
+    // Last three laps inline; the list button in the control bar opens them all.
     @ViewBuilder private var lapsLine: some View {
         if timer.kind == .stopwatch && !timer.engine.laps.isEmpty {
             let recent = timer.engine.laps.suffix(3).reversed()
@@ -135,8 +145,7 @@ struct OverlayView: View {
                 .font(.system(size: 10, design: .rounded).monospacedDigit())
                 .foregroundStyle(.white.opacity(0.6))
                 .lineLimit(1)
-                .onTapGesture { app.openLapsWindow(timer) }
-                .help("Show all laps")
+                .allowsHitTesting(false)
         }
     }
 
@@ -220,6 +229,7 @@ struct OverlayView: View {
 
 private struct ControlBar: View {
     @ObservedObject var timer: TimerModel
+    var showLaps: () -> Void
 
     var body: some View {
         HStack(spacing: 8) {
@@ -231,6 +241,8 @@ private struct ControlBar: View {
             case .stopwatch:
                 button("flag.fill", size: 24, help: "Lap") { timer.lap() }
                     .disabled(timer.state == .idle)
+                button("list.bullet", size: 24, help: "Show all laps", action: showLaps)
+                    .disabled(timer.engine.laps.isEmpty)
             case .countdown:
                 button("minus", size: 24, help: "−1 minute") { timer.adjustCountdown(by: -60) }
                 button("plus", size: 24, help: "+1 minute") { timer.adjustCountdown(by: 60) }

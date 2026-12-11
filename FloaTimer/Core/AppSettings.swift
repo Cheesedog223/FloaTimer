@@ -122,7 +122,8 @@ struct AppSettings: Codable, Equatable, Sendable {
     var countdownColor = RGBAColor.white
     var stopwatchColor = RGBAColor.white
     var overtimeColor = RGBAColor.overtimeRed
-    var backgroundColor = RGBAColor.black
+    var countdownBackgroundColor = RGBAColor.black
+    var stopwatchBackgroundColor = RGBAColor.black
     var backgroundOpacity = 0.55
     var precision = Precision.seconds
     var statusBarDisplay = StatusBarDisplay.off
@@ -139,6 +140,12 @@ struct AppSettings: Codable, Equatable, Sendable {
 }
 
 extension AppSettings {
+    private enum LegacyKeys: String, CodingKey { case backgroundColor }
+
+    static func backgroundColorKey(_ kind: TimerKind) -> WritableKeyPath<AppSettings, RGBAColor> {
+        kind == .countdown ? \.countdownBackgroundColor : \.stopwatchBackgroundColor
+    }
+
     /// Tolerant decoding: a missing or unreadable field falls back to its default
     /// instead of throwing away the whole settings blob.
     init(from decoder: Decoder) throws {
@@ -151,7 +158,14 @@ extension AppSettings {
         countdownColor = value(.countdownColor, countdownColor)
         stopwatchColor = value(.stopwatchColor, stopwatchColor)
         overtimeColor = value(.overtimeColor, overtimeColor)
-        backgroundColor = value(.backgroundColor, backgroundColor)
+        // v0.1 had one background colour for every timer; it seeds both.
+        let legacy = try? decoder.container(keyedBy: LegacyKeys.self)
+        if let shared = (try? legacy?.decodeIfPresent(RGBAColor.self, forKey: .backgroundColor)) ?? nil {
+            countdownBackgroundColor = shared
+            stopwatchBackgroundColor = shared
+        }
+        countdownBackgroundColor = value(.countdownBackgroundColor, countdownBackgroundColor)
+        stopwatchBackgroundColor = value(.stopwatchBackgroundColor, stopwatchBackgroundColor)
         backgroundOpacity = value(.backgroundOpacity, backgroundOpacity)
         precision = value(.precision, precision)
         statusBarDisplay = value(.statusBarDisplay, statusBarDisplay)
