@@ -25,6 +25,7 @@ struct OverlayView: View {
     var onClose: () -> Void
 
     static let controlBarHeight: CGFloat = 44
+    static let readoutClearance: CGFloat = 40
     private var settings: AppSettings { app.settings }
 
     var body: some View {
@@ -121,16 +122,17 @@ struct OverlayView: View {
 
     private var readout: some View {
         GeometryReader { geometry in
-            // Digit glyphs are ~0.72 of the font size tall. Leave a control-bar-high
-            // band above and below so they stay clear of the title and buttons;
-            // floor at 24pt so it stays legible when tiny.
-            let clearHeight = geometry.size.height - 2 * Self.controlBarHeight
-            let fontSize = max(24, min(clearHeight / 0.72, geometry.size.width * 0.19))
+            // Digit glyphs are ~0.72 of the font size tall. Leave a band above and
+            // below (the buttons are 34pt + 6pt padding) so they stay clear of the
+            // title and controls; longer readouts shrink to fit the width.
+            let clearHeight = geometry.size.height - 2 * Self.readoutClearance
+            let fontSize = max(24, min(clearHeight / 0.72, geometry.size.width * 0.27))
             Text(TimeFormatter.string(from: timer.displayTime, precision: settings.precision))
                 .font(.system(size: fontSize, weight: .medium, design: .rounded).monospacedDigit())
                 .foregroundStyle(readoutColor)
                 .lineLimit(1)
-                .minimumScaleFactor(0.4)
+                .minimumScaleFactor(0.3)
+                .padding(.horizontal, 12)
                 .frame(width: geometry.size.width, height: geometry.size.height)
         }
         .allowsHitTesting(false)  // let clicks fall through to the window drag area
